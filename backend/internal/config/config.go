@@ -91,6 +91,14 @@ func LoadConfig(path string) (config Config, err error) {
 		}
 		config.CookieDomains = cleaned
 	}
-
+	if config.RedisAddr == "" {
+		if host := viper.GetString("REDIS_HOST"); host != "" {
+			port := viper.GetString("REDIS_PORT")
+			if port == "" {
+				port = "6379"
+			}
+			config.RedisAddr = host + ":" + port
+		}
+	}
 	return
 }

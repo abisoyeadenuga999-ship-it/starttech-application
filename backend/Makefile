@@ -2,10 +2,10 @@ include .env
 export $(shell sed 's/=.*//' .env)
 
 run: generate-docs
-	go run ./cmd/api/main.go
+	go run .
 
 build:
-	go build -o much-to-do ./cmd/api/main.go
+	go build -o much-to-do .
 	mv much-to-do ./bin/much-to-do
 
 clean:
@@ -33,7 +33,7 @@ dc-down:
 	docker-compose -f docker-compose.yaml down
 
 generate-docs:
-	swag init -g ./cmd/api/main.go -o ./docs
+	swag init -g ./main.go -o ./docs
 
 unit-test:
 	go test -v ./...

@@ -154,7 +154,9 @@ func preloadUsernamesIntoCache(db *mongo.Client, cacheSvc cache.Cache, cfg confi
 // setupRouter initializes the Gin router and sets up the routes.
 func setupRouter(db *mongo.Client, cfg config.Config, tokenSvc *auth.TokenService, cacheSvc cache.Cache) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
-	router := gin.Default()
+	router := gin.New()
+	router.Use(gin.Recovery())
+	router.Use(middleware.StructuredLogger())
 
 	// Initialize collections
 	todoCollection := db.Database(cfg.DBName).Collection("todos")
