@@ -66,10 +66,32 @@ jobs:
         run: |
           sed -i "s|ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com|$REGISTRY|" k8s/deployment.yaml
           sed -i "s|IMAGE_TAG|${{ github.sha }}|" k8s/deployment.yaml
-          sed -i "s|REDIS_HOST_PLACEHOLDER|${{ vars.REDIS_HOST }}|" k8s/deployment.yaml
+          REDIS_HOST="$(aws elasticache describe-cache-clusters --cache-cluster-id starttech-redis --show-cache-node-info --query 'CacheClusters[0].CacheNodes[0].Endpoint.Address' --output text)"
+          CF_DOMAIN="$(aws cloudfront list-distributions --query "DistributionList.Items[?Comment=='StartTech unified distribution (S3 frontend + ALB API)'].DomainName | [0]" --output text)"
+          for v in REDIS_HOST CF_DOMAIN; do
+            val="${!v}"
+            if [ -z "$val" ] || [ "$val" = "None" ]; then
+              echo "Could not resolve ${v}. Has terraform apply finished in starttech-infra?" >&2
+              exit 1
+            fi
+          done
+          sed -i "s|REDIS_HOST_PLACEHOLDER|${REDIS_HOST}|" k8s/deployment.yaml
+          sed -i "s|CLOUDFRONT_DOMAIN_PLACEHOLDER|${CF_DOMAIN}|g" k8s/deployment.yaml
 
       - name: Connect to EKS
         run: aws eks update-kubeconfig --name $CLUSTER_NAME --region $AWS_REGION
+
+      - name: Create backend secrets
+        env:
+          MONGO_URI: ${{ secrets.MONGO_URI }}
+          JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
+        run: |
+          : "${MONGO_URI:?Add the MONGO_URI repository secret}"
+          : "${JWT_SECRET_KEY:?Add the JWT_SECRET_KEY repository secret}"
+          kubectl create secret generic backend-secrets \
+            --from-literal=MONGO_URI="${MONGO_URI}" \
+            --from-literal=JWT_SECRET_KEY="${JWT_SECRET_KEY}" \
+            --dry-run=client -o yaml | kubectl apply -f -
 
       - name: Deploy to Kubernetes
         run: kubectl apply -f k8s/

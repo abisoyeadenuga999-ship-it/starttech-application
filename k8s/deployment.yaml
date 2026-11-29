@@ -37,6 +37,10 @@ spec:
               value: "REDIS_HOST_PLACEHOLDER"
             - name: REDIS_PORT
               value: "6379"
+            - name: ALLOWED_ORIGINS
+              value: "https://CLOUDFRONT_DOMAIN_PLACEHOLDER"
+            - name: COOKIE_DOMAINS
+              value: "CLOUDFRONT_DOMAIN_PLACEHOLDER"
             - name: MONGO_URI
               valueFrom:
                 secretKeyRef:
